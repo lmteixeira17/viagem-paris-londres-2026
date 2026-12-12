@@ -5,6 +5,8 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="robots" content="noindex,nofollow">
   <meta name="theme-color" content="#183d34">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icone-192.png">
   <title>Costa Rica · Roteiro da viagem 2026–27</title>
   <style>
     *{box-sizing:border-box}html{scroll-padding-top:5rem}
@@ -39,6 +41,14 @@
   <header class="hero"><div class="wrap">
     <time>23 DEZ 2026 — 06 JAN 2027</time><h1>Costa Rica</h1>
     <p>Arenal → Monteverde → Golfo de Papagayo → Manuel Antonio → Alajuela</p>
+    <div class="offline" hidden id="acesso">
+      <strong role="status" id="estado">Preparando acesso offline…</strong>
+      <details><summary style="cursor:pointer;padding:.5rem 0">Como instalar no celular</summary>
+        Abra no Safari do iPhone e toque em Compartilhar ou, no Chrome do Android, abra o menu ⋮.
+        Escolha “Adicionar à Tela de Início” ou “Instalar aplicativo”. Abra pelo novo ícone com internet e aguarde a confirmação acima.
+        Teste em modo avião. Baixe os mapas e os comprovantes separadamente nos respectivos aplicativos.
+      </details>
+    </div>
   </div></header>
   <nav aria-label="Navegação do roteiro"><div><a href="#roteiro">Roteiro</a><a href="#hoteis">Hotéis</a><a href="#estrada">Estrada</a><a href="#detalhes">Detalhes</a></div></nav>
   <main>
@@ -90,4 +100,34 @@
       <article class="card"><h3>Antes de sair</h3><p>Separar passaportes, certificados internacionais de vacinação, bilhetes Visa Infinite, CNH e vouchers. Baixar os mapas no aplicativo e conferir voos e bagagem perto do embarque.</p></article>
     </div></section>
   </main>
+<script>
+if (location.protocol !== 'file:') {
+  const estado = document.querySelector('#estado');
+  document.querySelector('#acesso').hidden = false;
+  async function preparar() {
+    const timer = setTimeout(() => {
+      estado.textContent = 'Ainda sem confirmação offline. Mantenha a conexão ou baixe o PDF.';
+    }, 15000);
+    try {
+      if (!('serviceWorker' in navigator)) throw Error();
+      await navigator.serviceWorker.register('./sw.js');
+      await navigator.serviceWorker.ready;
+      const cache = await caches.open('costa-rica-2026-v1');
+      for (const url of ['index.html','roteiro.pdf']) {
+        if (!await cache.match(url)) await cache.add(url);
+      }
+      estado.textContent = '✓ Roteiro e PDF disponíveis offline';
+      if (navigator.onLine && navigator.serviceWorker.controller) {
+        fetch('roteiro.pdf').catch(() => {});
+      }
+    } catch {
+      estado.textContent = 'Acesso offline indisponível. Tente novamente com internet ou baixe o PDF.';
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  preparar();
+  window.addEventListener('online', preparar);
+}
+</script>
 </body></html>
